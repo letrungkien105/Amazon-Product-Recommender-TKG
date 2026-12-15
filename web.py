@@ -7,7 +7,7 @@ import streamlit as st
 import torch
 import torch.nn as nn
 
-MODEL_DRIVE_URL = "https://drive.google.com/file/d/1ikfOgvBxYhNHcvOXta2rJJOgqrZsXZMw/view?usp=sharing"
+MODEL_DRIVE_ID = "1ikfOgvBxYhNHcvOXta2rJJOgqrZsXZMw"
 
 class RecommenderNet(nn.Module):
     def __init__(self, num_users, num_items, embed_dim=64):
@@ -35,7 +35,7 @@ def load_system():
 
     model_path = 'recommender_model.pth'
     if not os.path.exists(model_path):
-        gdown.download(MODEL_DRIVE_URL, model_path, quiet=False, fuzzy=True)
+        gdown.download(id=MODEL_DRIVE_ID, output=model_path, quiet=False)
 
     model = RecommenderNet(num_users, num_items)
     model.load_state_dict(torch.load(model_path, map_location=torch.device('cpu')))
