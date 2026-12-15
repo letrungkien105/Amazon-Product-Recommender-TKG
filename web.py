@@ -1,11 +1,14 @@
 import html
+import json
 import os
+import gdown
 import pandas as pd
 import streamlit as st
 import torch
 import torch.nn as nn
 
-# 1. Khai báo lại bộ khung mô hình
+MODEL_DRIVE_URL = "https://drive.google.com/file/d/1ikfOgvBxYhNHcvOXta2rJJOgqrZsXZMw/view?usp=sharing"
+
 class RecommenderNet(nn.Module):
     def __init__(self, num_users, num_items, embed_dim=64):
         super(RecommenderNet, self).__init__()
@@ -22,23 +25,22 @@ class RecommenderNet(nn.Module):
         x = self.relu(self.fc1(x))
         return self.fc2(x).squeeze()
 
-# 2. Hàm load dữ liệu, mô hình và bảng ánh xạ sản phẩm
 @st.cache_resource
 def load_system():
-    df = pd.read_csv('model/cleaned_amazon_interactions_full.csv')
-    df['user_idx'] = df['User'].astype('category').cat.codes
-    df['item_idx'] = df['Item'].astype('category').cat.codes
+    with open('metadata.json', 'r', encoding='utf-8') as f:
+        meta = json.load(f)
+    num_users = meta['num_users']
+    real_items = meta['real_items']
+    num_items = len(real_items)
 
-    num_users = df['user_idx'].max() + 1
-    num_items = df['item_idx'].max() + 1
+    model_path = 'recommender_model.pth'
+    if not os.path.exists(model_path):
+        gdown.download(MODEL_DRIVE_URL, model_path, quiet=False, fuzzy=True)
 
     model = RecommenderNet(num_users, num_items)
-    model.load_state_dict(torch.load('model/recommender_model.pth', map_location=torch.device('cpu')))
+    model.load_state_dict(torch.load(model_path, map_location=torch.device('cpu')))
     model.eval()
 
-    real_items = df['Item'].astype('category').cat.categories.tolist()
-
-    # Tự động đọc item_mapping.csv nếu có trong thư mục model/ hoặc thư mục gốc
     item_map = {}
     for map_path in ('model/item_mapping.csv', 'item_mapping.csv'):
         if os.path.exists(map_path):
@@ -50,11 +52,8 @@ def load_system():
             item_map = dict(zip(map_df[id_col].astype(str), map_df[name_col].astype(str)))
             break
 
-    return model, df, real_items, item_map
+    return model, num_users, real_items, item_map
 
-# ==========================================
-# 3. GIAO DIỆN WEB ĐÃ ĐƯỢC TỐI ƯU
-# ==========================================
 st.set_page_config(page_title="Amazon Recommender", page_icon="🛒", layout="wide")
 
 st.markdown("""
@@ -100,25 +99,21 @@ st.markdown("*Khám phá các sản phẩm được cá nhân hóa bằng Trí t
 st.markdown("---")
 
 with st.spinner("Đang tải dữ liệu và khởi động AI..."):
-    model, df, real_items, item_map = load_system()
+    model, num_users, real_items, item_map = load_system()
 
-# --- SIDEBAR TÙY CHỈNH ---
 st.sidebar.header("⚙️ Tùy chỉnh tham số")
-
-max_user = int(df['user_idx'].max())
+max_user = num_users - 1
 
 user_input = st.sidebar.number_input(
     f"👤 Nhập Mã số User (từ 0 đến {max_user}):",
     min_value=0,
     max_value=max_user,
-    value=0
+    value=100
 )
 
 top_k = st.sidebar.slider("🎯 Số lượng gợi ý:", 4, 20, 10, step=2)
-
 predict_btn = st.sidebar.button("Phân tích & Gợi ý 🚀", use_container_width=True)
 
-# --- XỬ LÝ VÀ HIỂN THỊ MAIN CONTENT ---
 if predict_btn:
     st.success(f"✅ Phân tích thành công thói quen mua sắm của **User {user_input}**!")
     st.markdown(f"### 🎁 Top {top_k} sản phẩm sinh ra dành riêng cho bạn:")
@@ -133,13 +128,11 @@ if predict_btn:
         top_scores, top_indices = torch.topk(scores, top_k)
 
         cols = st.columns(2)
-
         for i, idx in enumerate(top_indices.tolist()):
             col = cols[i % 2]
             item_code = str(real_items[idx])
             item_name = html.escape(item_map.get(item_code, "").strip())
             match_score = float(top_scores[i])
-
             name_html = f'<div class="product-name">🏷️ {item_name}</div>' if item_name else ''
 
             with col:
