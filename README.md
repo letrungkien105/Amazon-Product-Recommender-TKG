@@ -5,6 +5,7 @@ Hệ thống gợi ý sản phẩm thương mại điện tử kết hợp **Đ�
 ---
 
 ## Xem nhanh Demo & Tải đầy đủ
+* **Link chạy thử Web App trực tiếp:** [Mở Web App tại đây]([DAN_LINK_STREAMLIT_CUA_ONG_VAO_DAY](https://amazon-recommender-nhom4.streamlit.app/))
 * **Video Demo vận hành thực tế:** [Xem Video Demo tại đây](https://drive.google.com/file/d/1vpcc0koVFcyc57dGj-ku2lnOELsjS5Ps/view?usp=sharing)
 * **Full Source + Data & Model (Google Drive):** [Tải thư mục đầy đủ tại đây](https://drive.google.com/drive/folders/11dVe8WhmPwBYEMcdRNWAc1JWzzbu4XTX?usp=drive_link)
 
